@@ -1,0 +1,883 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CAESM LOT 2 — TABLEAU DE BORD PROJET</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap');
+:root {
+  --bg:#f0f2f8; --surface:#fff; --surface2:#f7f8fc; --border:#dde1f0;
+  --text:#1a1d35; --muted:#7278a0;
+  --green:#12A154; --orange:#E07B00; --red:#D63031;
+  --blue:#2563EB; --purple:#7C3AED; --cyan:#0891B2;
+  --pink:#DB2777; --teal:#0D9488; --indigo:#4338CA;
+  --rs:#D4C000; --bi:#C65911; --om:#9B5AC8; --en:#5B9EC9;
+}
+*{box-sizing:border-box;margin:0;padding:0;text-transform:uppercase;}
+body{font-family:'Inter',system-ui,sans-serif;background:var(--bg);color:var(--text);font-size:13px;}
+
+/* EN-TÊTE */
+.entete{background:var(--surface);border-bottom:3px solid var(--border);padding:14px 24px;display:flex;align-items:center;justify-content:space-between;box-shadow:0 2px 12px rgba(0,0,0,.06);}
+.logo-badge{width:48px;height:48px;border-radius:12px;background:linear-gradient(135deg,var(--purple),var(--cyan));display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0;}
+.entete-logo{display:flex;align-items:center;gap:12px;}
+.entete h1{font-size:18px;font-weight:900;letter-spacing:2px;color:var(--text);}
+.entete h1 span{color:var(--blue);}
+.entete-sous{font-size:9px;color:var(--muted);letter-spacing:3px;margin-top:2px;}
+.entete-droite{text-align:right;}
+.pulse{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--green);margin-right:4px;animation:pulse 2s infinite;vertical-align:middle;}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+.entete-date{font-size:10px;color:var(--muted);letter-spacing:1px;margin-top:3px;}
+
+/* ONGLETS */
+.onglets{position:sticky;top:0;z-index:50;background:var(--surface);border-bottom:1px solid var(--border);display:flex;padding:0 16px;overflow-x:auto;scrollbar-width:none;box-shadow:0 2px 8px rgba(0,0,0,.05);}
+.onglets::-webkit-scrollbar{display:none;}
+.onglet{padding:11px 16px;font-size:10px;font-weight:700;letter-spacing:1.5px;cursor:pointer;border-bottom:3px solid transparent;color:var(--muted);transition:all .2s;white-space:nowrap;display:flex;align-items:center;gap:5px;}
+.onglet:hover{color:var(--text);}
+.onglet.actif{color:var(--blue);border-bottom-color:var(--blue);}
+
+/* CONTENU */
+.contenu{padding:18px 22px;max-width:1400px;margin:0 auto;}
+.page{display:none;}
+.page.actif{display:block;animation:fondu .2s;}
+@keyframes fondu{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+
+/* TITRES */
+.titre{font-size:10px;font-weight:800;letter-spacing:3px;color:var(--blue);margin-bottom:10px;padding-bottom:7px;border-bottom:2px solid var(--border);display:flex;align-items:center;gap:8px;}
+.titre::before{content:'';display:block;width:4px;height:14px;background:linear-gradient(180deg,var(--blue),var(--cyan));border-radius:2px;flex-shrink:0;}
+.sous-titre{font-size:10px;color:var(--muted);letter-spacing:.5px;margin-bottom:10px;line-height:1.6;}
+.section{margin-bottom:22px;}
+.g4{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;}
+.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;}
+.g2{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;}
+
+/* KPI */
+.kpi{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:16px;position:relative;overflow:hidden;transition:transform .15s,box-shadow .15s;box-shadow:0 1px 4px rgba(0,0,0,.05);}
+.kpi:hover{transform:translateY(-2px);box-shadow:0 6px 20px rgba(0,0,0,.1);}
+.kpi::before{content:'';position:absolute;top:0;left:0;right:0;height:4px;border-radius:12px 12px 0 0;}
+.kpi.c1::before{background:linear-gradient(90deg,var(--purple),var(--cyan));}
+.kpi.c2::before{background:linear-gradient(90deg,var(--green),var(--teal));}
+.kpi.c3::before{background:linear-gradient(90deg,var(--orange),var(--pink));}
+.kpi.c4::before{background:linear-gradient(90deg,var(--blue),var(--purple));}
+.kpi.c5::before{background:linear-gradient(90deg,var(--red),var(--orange));}
+.kpi-ico{font-size:24px;margin-bottom:6px;display:block;}
+.kpi-val{font-size:30px;font-weight:900;line-height:1;letter-spacing:-1px;}
+.kpi.c1 .kpi-val{color:var(--purple);}
+.kpi.c2 .kpi-val{color:var(--green);}
+.kpi.c3 .kpi-val{color:var(--orange);}
+.kpi.c4 .kpi-val{color:var(--blue);}
+.kpi.c5 .kpi-val{color:var(--red);}
+.kpi-lbl{font-size:9px;font-weight:800;letter-spacing:2px;color:var(--muted);margin-top:5px;}
+.kpi-sub{font-size:9px;color:var(--muted);margin-top:2px;letter-spacing:.5px;}
+.barre{height:7px;background:var(--border);border-radius:4px;overflow:hidden;margin-top:8px;}
+.barre-fill{height:100%;border-radius:4px;}
+.barre-lbl{font-size:9px;color:var(--muted);margin-top:3px;display:flex;justify-content:space-between;}
+
+/* PIPELINE */
+.pipeline{display:flex;background:var(--surface);border:1px solid var(--border);border-radius:12px;overflow:hidden;box-shadow:0 1px 4px rgba(0,0,0,.05);}
+.etape{flex:1;padding:14px 6px;text-align:center;border-right:1px solid var(--border);}
+.etape:last-child{border-right:none;}
+.etape .ico{font-size:22px;margin-bottom:6px;display:block;}
+.etape .nom{font-size:8px;font-weight:800;letter-spacing:1.5px;margin-bottom:3px;}
+.etape .desc{font-size:8px;color:var(--muted);letter-spacing:.3px;line-height:1.4;}
+.etape.fait{background:#f0fdf4;}.etape.fait .nom{color:var(--green);}
+.etape.encours{background:#fffbeb;}.etape.encours .nom{color:var(--orange);}
+.etape.encours .ico{animation:rebond 1.5s ease-in-out infinite;}
+@keyframes rebond{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+.etape.afaire{background:var(--surface2);}.etape.afaire .nom{color:var(--muted);}
+
+/* CARTE-SURFACE */
+.card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:16px;box-shadow:0 1px 4px rgba(0,0,0,.04);}
+
+/* BARRES */
+.barres{display:flex;flex-direction:column;gap:9px;}
+.ligne-b{display:flex;align-items:center;gap:8px;}
+.lbl-b{font-size:9px;letter-spacing:.3px;width:155px;flex-shrink:0;color:var(--muted);text-align:right;line-height:1.3;}
+.piste-b{flex:1;height:19px;background:var(--bg);border-radius:8px;overflow:hidden;border:1px solid var(--border);}
+.fill-b{height:100%;border-radius:8px;display:flex;align-items:center;padding-left:7px;font-size:8px;font-weight:800;color:white;min-width:28px;}
+.val-b{font-size:10px;width:60px;flex-shrink:0;font-weight:700;}
+
+/* BADGES */
+.badge{display:inline-block;font-size:8px;font-weight:800;letter-spacing:1.5px;padding:2px 7px;border-radius:20px;}
+.b-vert{background:#dcfce7;color:var(--green);}
+.b-orange{background:#fef3c7;color:var(--orange);}
+.b-rouge{background:#fee2e2;color:var(--red);}
+.b-bleu{background:#dbeafe;color:var(--blue);}
+.b-gris{background:var(--surface2);color:var(--muted);border:1px solid var(--border);}
+.b-violet{background:#ede9fe;color:var(--purple);}
+.b-jaune{background:#fefce8;color:#92400e;border:1px solid #fcd34d;}
+
+/* TABLEAU */
+.tbl-env{background:var(--surface);border:1px solid var(--border);border-radius:12px;overflow:hidden;box-shadow:0 1px 4px rgba(0,0,0,.04);}
+table{width:100%;border-collapse:collapse;font-size:11px;}
+th{background:var(--surface2);padding:9px 12px;text-align:left;font-size:8px;font-weight:800;letter-spacing:2px;color:var(--blue);border-bottom:1px solid var(--border);}
+td{padding:9px 12px;border-bottom:1px solid var(--border);vertical-align:middle;}
+tr:last-child td{border-bottom:none;}
+tr:hover td{background:var(--surface2);}
+code{font-family:monospace;font-size:10px;background:var(--surface2);padding:1px 5px;border-radius:3px;border:1px solid var(--border);text-transform:none;}
+
+/* PHASES */
+.phase-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:14px;position:relative;overflow:hidden;box-shadow:0 1px 4px rgba(0,0,0,.04);}
+.phase-card::before{content:'';position:absolute;top:0;left:0;bottom:0;width:4px;border-radius:12px 0 0 12px;}
+.phase-card.fait::before{background:var(--green);}
+.phase-card.encours::before{background:var(--orange);}
+.phase-card.bloque::before{background:var(--red);}
+.phase-card.attente::before{background:var(--muted);}
+.phase-header{display:flex;align-items:center;gap:8px;margin-bottom:8px;}
+.phase-num{font-size:10px;font-weight:900;letter-spacing:2px;flex:1;}
+.phase-desc{font-size:10px;color:var(--muted);letter-spacing:.3px;line-height:1.6;}
+.phase-chiffres{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;}
+.chiffre-pill{font-size:9px;font-weight:700;background:var(--surface2);border:1px solid var(--border);padding:3px 8px;border-radius:20px;letter-spacing:.5px;}
+
+/* ANOMALIES */
+.anom-card{background:var(--surface);border-left:4px solid;border-radius:0 10px 10px 0;padding:12px 14px;display:flex;gap:10px;align-items:flex-start;border-top:1px solid var(--border);border-right:1px solid var(--border);border-bottom:1px solid var(--border);}
+.anom-card.rouge{border-left-color:var(--red);background:#fff8f8;}
+.anom-card.orange{border-left-color:var(--orange);background:#fffcf5;}
+.anom-card.jaune{border-left-color:var(--om-c4,#FFC000);background:#fffdf0;}
+.anom-ico{font-size:18px;flex-shrink:0;}
+.anom-titre{font-size:10px;font-weight:800;letter-spacing:1px;margin-bottom:3px;}
+.anom-card.rouge .anom-titre{color:var(--red);}
+.anom-card.orange .anom-titre{color:var(--orange);}
+.anom-desc{font-size:9px;color:var(--muted);letter-spacing:.3px;line-height:1.6;}
+
+/* ACTION ITEMS */
+.action-item{display:flex;gap:10px;padding:10px 14px;background:var(--surface);border:1px solid var(--border);border-radius:10px;align-items:flex-start;}
+.action-num{width:24px;height:24px;border-radius:50%;background:var(--blue);color:white;font-size:10px;font-weight:900;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.action-titre{font-size:10px;font-weight:800;letter-spacing:1px;margin-bottom:3px;color:var(--text);}
+.action-desc{font-size:9px;color:var(--muted);letter-spacing:.3px;line-height:1.5;}
+.action-secteurs{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px;}
+
+/* RÈGLES */
+.regle-item{display:flex;gap:10px;padding:10px 14px;border-bottom:1px solid var(--border);}
+.regle-item:last-child{border-bottom:none;}
+.regle-ico{font-size:16px;flex-shrink:0;}
+.regle-txt{font-size:10px;color:var(--text);letter-spacing:.3px;line-height:1.6;}
+.regle-txt strong{color:var(--red);}
+.interdit-item{display:flex;align-items:flex-start;gap:8px;padding:8px 14px;border-bottom:1px solid var(--border);}
+.interdit-item:last-child{border-bottom:none;}
+.interdit-item::before{content:'🚫';font-size:14px;flex-shrink:0;margin-top:1px;}
+.interdit-txt{font-size:10px;color:var(--text);letter-spacing:.3px;line-height:1.5;}
+
+/* DOSSIER CARDS */
+.dos-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:14px;position:relative;overflow:hidden;transition:all .2s;box-shadow:0 1px 4px rgba(0,0,0,.04);}
+.dos-card::before{content:'';position:absolute;top:0;left:0;bottom:0;width:4px;border-radius:12px 0 0 12px;}
+.dos-card.fait::before{background:var(--green);}
+.dos-card.encours::before{background:var(--orange);}
+.dos-card.afaire::before{background:var(--muted);}
+.dos-card:hover{box-shadow:0 6px 20px rgba(0,0,0,.1);transform:translateY(-1px);}
+.dos-header{display:flex;align-items:center;gap:8px;margin-bottom:8px;}
+.dos-ico{font-size:20px;flex-shrink:0;}
+.dos-nom{font-size:11px;font-weight:900;letter-spacing:1px;flex:1;}
+.pastille{font-size:8px;font-weight:800;letter-spacing:1.5px;padding:2px 8px;border-radius:20px;flex-shrink:0;}
+.p-fait{background:#dcfce7;color:var(--green);border:1px solid #86efac;}
+.p-enc{background:#fef3c7;color:var(--orange);border:1px solid #fcd34d;}
+.p-afa{background:var(--surface2);color:var(--muted);border:1px solid var(--border);}
+.dos-desc{font-size:9px;color:var(--muted);margin-bottom:8px;letter-spacing:.3px;line-height:1.5;}
+.fil-list{display:flex;flex-direction:column;gap:4px;margin-bottom:8px;}
+.fil-item{display:flex;align-items:center;gap:6px;}
+.fil-dot{width:6px;height:6px;border-radius:50%;flex-shrink:0;}
+.d-vert{background:var(--green);}
+.d-ora{background:var(--orange);}
+.d-gris{background:var(--muted);}
+.d-rouge{background:var(--red);}
+.fil-txt{color:var(--muted);font-family:monospace;font-size:9px;text-transform:none;}
+.zone-note{width:100%;border:1px solid var(--border);border-radius:7px;padding:7px 9px;font-size:10px;font-family:inherit;resize:vertical;min-height:50px;color:var(--text);background:var(--surface2);letter-spacing:.3px;transition:border-color .2s;}
+.zone-note:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 3px rgba(37,99,235,.1);}
+.btn-save{margin-top:5px;font-size:8px;font-weight:800;letter-spacing:2px;padding:5px 12px;background:var(--blue);color:white;border:none;border-radius:5px;cursor:pointer;}
+.btn-save:hover{opacity:.85;}
+.msg-save{font-size:8px;color:var(--green);letter-spacing:1px;display:none;margin-left:7px;}
+
+/* LÉGENDE */
+.legende{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;}
+.leg-item{display:flex;align-items:center;gap:5px;font-size:9px;letter-spacing:.3px;color:var(--muted);background:var(--surface2);padding:3px 8px;border-radius:20px;border:1px solid var(--border);}
+.leg-sw{width:10px;height:10px;border-radius:3px;flex-shrink:0;border:1px solid rgba(0,0,0,.1);}
+.swatch{display:inline-block;width:16px;height:16px;border-radius:3px;vertical-align:middle;border:1px solid rgba(0,0,0,.12);}
+
+/* CARTE */
+.carte-env{background:var(--surface);border:1px solid var(--border);border-radius:12px;overflow:hidden;box-shadow:0 1px 4px rgba(0,0,0,.04);}
+#map{height:500px;border-radius:12px 12px 0 0;}
+#carte-leg{display:flex;flex-wrap:wrap;gap:6px;padding:10px;background:var(--surface);border:1px solid var(--border);border-radius:0 0 12px 12px;border-top:none;}
+.ctrls{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap;}
+.btn-filtre{padding:5px 14px;font-size:9px;font-weight:800;letter-spacing:1.5px;border:2px solid var(--border);border-radius:20px;cursor:pointer;background:var(--surface);color:var(--muted);transition:all .15s;}
+.btn-filtre:hover,.btn-filtre.actif{border-color:var(--blue);color:var(--blue);background:#dbeafe;}
+
+/* SCROLLBAR */
+::-webkit-scrollbar{width:6px;height:6px;}
+::-webkit-scrollbar-track{background:var(--bg);}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px;}
+
+@media(max-width:1100px){.g4{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:700px){.g4,.g3,.g2{grid-template-columns:1fr}.pipeline{flex-direction:column}}
+</style>
+</head>
+<body>
+
+<!-- EN-TÊTE -->
+<div class="entete">
+  <div class="entete-logo">
+    <div class="logo-badge">🗺️</div>
+    <div>
+      <h1>CAESM LOT 2 — <span>TABLEAU DE BORD PROJET</span></h1>
+      <div class="entete-sous">CONNAISSANCE GLOBALE DU PROJET · MARTINIQUE · 6 COMMUNES · ARCHIVE_SAUVEGARDE / 07_DASHBOARD /</div>
+    </div>
+  </div>
+  <div class="entete-droite">
+    <div style="font-size:10px;color:var(--muted);letter-spacing:2px;"><span class="pulse"></span>SYSTÈME ACTIF</div>
+    <div class="entete-date" id="date-maj">—</div>
+  </div>
+</div>
+
+<!-- ONGLETS -->
+<div class="onglets">
+  <div class="onglet actif" onclick="pg('vue',this)">📊 VUE D'ENSEMBLE</div>
+  <div class="onglet" onclick="pg('carte',this)">🗺️ CARTE</div>
+  <div class="onglet" onclick="pg('phases',this)">📋 PHASES PROJET</div>
+  <div class="onglet" onclick="pg('geoloc',this)">📍 GÉOLOCALISATION</div>
+  <div class="onglet" onclick="pg('circuits',this)">🚛 CIRCUITS</div>
+  <div class="onglet" onclick="pg('archive',this)">📁 ARCHIVE</div>
+  <div class="onglet" onclick="pg('regles',this)">📜 RÈGLES & INTERDICTIONS</div>
+  <div class="onglet" onclick="pg('anomalies',this)">⚠️ ANOMALIES</div>
+</div>
+
+<div class="contenu">
+
+<!-- ══ VUE D'ENSEMBLE ══ -->
+<div id="page-vue" class="page actif">
+  <div class="section">
+    <div class="titre">INDICATEURS CLÉS DU PROJET CAESM LOT 2</div>
+    <div class="g4">
+      <div class="kpi c1"><span class="kpi-ico">📋</span><div class="kpi-val">10 855</div><div class="kpi-lbl">RUES PLANIFIÉES (TABLE MÉTIER)</div><div class="kpi-sub">PLANNING OFFICIEL : 1 LIGNE = 1 RUE + 1 SERVICE + 1 ÉQUIPE</div><div class="barre"><div class="barre-fill" style="width:100%;background:linear-gradient(90deg,var(--purple),var(--cyan))"></div></div><div class="barre-lbl"><span>TABLE MÉTIER</span><span>✅ VALIDÉE</span></div></div>
+      <div class="kpi c2"><span class="kpi-ico">📍</span><div class="kpi-val">1 488</div><div class="kpi-lbl">RUES UNIQUES GÉOLOCALISÉES</div><div class="kpi-sub">SUR ~1 549 RUES UNIQUES DU PLANNING</div><div class="barre"><div class="barre-fill" style="width:96%;background:linear-gradient(90deg,var(--green),var(--teal))"></div></div><div class="barre-lbl"><span>COUVERTURE</span><span>96%</span></div></div>
+      <div class="kpi c4"><span class="kpi-ico">🗺️</span><div class="kpi-val">381</div><div class="kpi-lbl">CIRCUITS OSRM GÉNÉRÉS</div><div class="kpi-sub">TRACÉS ROUTIERS · 24,4 MB GEOJSON</div><div class="barre"><div class="barre-fill" style="width:100%;background:linear-gradient(90deg,var(--blue),var(--purple))"></div></div><div class="barre-lbl"><span>CIRCUITS</span><span>✅ TOUS</span></div></div>
+      <div class="kpi c3"><span class="kpi-ico">⚠️</span><div class="kpi-val">376</div><div class="kpi-lbl">RUES À VÉRIFIER MANUELLEMENT</div><div class="kpi-sub">GÉOLOCALISATION INCERTAINE (SCORE &lt; 70%)</div><div class="barre"><div class="barre-fill" style="width:25%;background:linear-gradient(90deg,var(--orange),var(--pink))"></div></div><div class="barre-lbl"><span>EN ATTENTE</span><span>25%</span></div></div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="titre">PIPELINE GLOBAL — ÉTAT D'AVANCEMENT DES PHASES</div>
+    <div class="pipeline">
+      <div class="etape fait"><span class="ico">📊</span><div class="nom">TABLE MÉTIER</div><div class="desc">CORRIGÉE<br>10 855 LIGNES</div></div>
+      <div class="etape fait"><span class="ico">📍</span><div class="nom">GÉOLOCALISATION</div><div class="desc">1 488 RUES<br>SCORE 0,815</div></div>
+      <div class="etape fait"><span class="ico">🗺️</span><div class="nom">CIRCUITS OSRM</div><div class="desc">381 CIRCUITS<br>GEOJSON PRÊTS</div></div>
+      <div class="etape fait"><span class="ico">📦</span><div class="nom">7 LIVRABLES XLSX</div><div class="desc">PLANNINGS<br>TOUS PRODUITS</div></div>
+      <div class="etape fait"><span class="ico">🔍</span><div class="nom">PHASES 28–35</div><div class="desc">BACS C2 OM<br>CLÔTURÉES</div></div>
+      <div class="etape fait"><span class="ico">🌐</span><div class="nom">CARTE EQ07W V13</div><div class="desc">VALIDÉE<br>VISUELLEMENT</div></div>
+      <div class="etape encours"><span class="ico">🔧</span><div class="nom">CORRECTIONS GPS</div><div class="desc">HORS TERRITOIRE<br>EN COURS</div></div>
+      <div class="etape afaire"><span class="ico">🏁</span><div class="nom">VALIDATION MÉTIER</div><div class="desc">EXPERT TERRAIN<br>EN ATTENTE</div></div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="titre">PROCHAINES ACTIONS — PAR ORDRE DE PRIORITÉ</div>
+    <div style="display:flex;flex-direction:column;gap:8px;">
+      <div class="action-item">
+        <div class="action-num">1</div>
+        <div><div class="action-titre">VALIDATION MÉTIER — LISTE COURTE PHASE 35</div><div class="action-desc">TRANSMETTRE À L'EXPERT TERRAIN : <code>DATA/exports/LISTE_COURTE_VALIDATION_C2_OM_BACS_API.csv</code><br>27 LIGNES · 20 TRONÇONS · TRAITER SECTEUR PAR SECTEUR</div><div class="action-secteurs"><span class="badge b-rouge">🔴 DUCOS / HABITATION GENIPA</span><span class="badge b-rouge">🔴 DUCOS / HABITATION LA COCOTTE</span><span class="badge b-orange">🟠 RIVIÈRE-SALÉE / HABITATION THORAILLE</span></div></div>
+      </div>
+      <div class="action-item">
+        <div class="action-num">2</div>
+        <div><div class="action-titre">EXPORTER LES 390 CIRCUITS MANQUANTS</div><div class="action-desc">SEULEMENT 20/410 CIRCUITS EXPORTÉS DANS <code>DATA/CAESM_CIRCUITS_EXPORT/</code>. APPROCHE CORRECTE : TRACÉ COMPLET = ZONE GPS + CORRIDOR HLP.<br>UTILISER <code>GEOBASE/ZONE_FILTRAGE_TOTALE_5490.gpkg</code> (NE PAS RECONSTRUIRE).</div></div>
+      </div>
+      <div class="action-item">
+        <div class="action-num">3</div>
+        <div><div class="action-titre">VALIDER VISUELLEMENT LES 20 CIRCUITS EXPORTÉS DANS QGIS</div><div class="action-desc">VÉRIFIER QUE LE TRACÉ EST COHÉRENT (ZONE GPS + CORRIDOR HLP). DOSSIER : <code>DATA/CAESM_CIRCUITS_EXPORT/</code></div></div>
+      </div>
+      <div class="action-item">
+        <div class="action-num">4</div>
+        <div><div class="action-titre">INTÉGRER EQ07W V13 DANS LA CARTE PRINCIPALE</div><div class="action-desc">CARTE VALIDÉE : <code>RATTACHEMENT_GPS_CIRCUITS/TEST_ROUTAGE_EQ07W_V13.html</code> (108 KO)<br>NON ENCORE INTÉGRÉE DANS <code>CARTE_CIRCUITS_CAESM_LOT_2.html</code></div></div>
+      </div>
+      <div class="action-item">
+        <div class="action-num">5</div>
+        <div><div class="action-titre">RÉSOUDRE CHAMPIGNY DANS RSA EQ01</div><div class="action-desc">ROUTE DE CHAMPIGNY (PRISON DUCOS) : 2 PONTOS À 5,5 KM DU BOURG RSA — SEGMENT ISOLÉ NON CONNECTABLE.<br>OPTION : TRAITER COMME SOUS-CIRCUIT SÉPARÉ OU VISITE ANNEXE.</div></div>
+      </div>
+      <div class="action-item">
+        <div class="action-num">6</div>
+        <div><div class="action-titre">NORMALISER L'ENCODAGE "RIVIÈRE-SALÉE" DANS LA TABLE MÉTIER</div><div class="action-desc">1 711 LIGNES "RIVIERE SALEE" + 112 LIGNES "RIVIERE-SALEE" → À UNIFIER AVANT TOUT TRAITEMENT SPATIAL.</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- EXPLICATION TABLE MÉTIER -->
+  <div class="section">
+    <div style="background:linear-gradient(135deg,#eef2ff,#f0fdf4);border:2px solid var(--border);border-left:5px solid var(--blue);border-radius:12px;padding:16px 20px;display:flex;gap:16px;align-items:flex-start;">
+      <div style="font-size:32px;flex-shrink:0;">📋</div>
+      <div>
+        <div style="font-size:11px;font-weight:900;letter-spacing:2px;color:var(--blue);margin-bottom:6px;">C'EST QUOI LA "TABLE MÉTIER" ?</div>
+        <div style="font-size:11px;color:var(--text);line-height:1.8;letter-spacing:.3px;">
+          C'EST LE <strong>PLANNING DE COLLECTE OFFICIEL</strong> DU TERRITOIRE CAESM LOT 2.<br>
+          ELLE LISTE <strong>TOUTES LES RUES DU TERRITOIRE</strong> ET PRÉCISE POUR CHACUNE :
+          <span style="color:var(--purple);font-weight:700;">QUEL TYPE DE DÉCHET</span> EST COLLECTÉ ·
+          <span style="color:var(--green);font-weight:700;">À QUELLE FRÉQUENCE</span> ·
+          <span style="color:var(--orange);font-weight:700;">QUELLE ÉQUIPE</span> EST RESPONSABLE.<br>
+          AU TOTAL : <strong>10 855 LIGNES</strong> (UNE LIGNE = UNE RUE PLANIFIÉE POUR UN SERVICE).
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="titre">RÉPARTITION DU PLANNING — PAR TYPE DE COLLECTE ET PAR FRÉQUENCE</div>
+    <div class="card">
+      <div style="font-size:11px;color:var(--text);background:var(--surface2);border-radius:8px;padding:10px 14px;margin-bottom:16px;border:1px solid var(--border);line-height:1.7;">
+        👇 <strong>RS C1 ET BI C1 NE SONT PAS LA MÊME CHOSE.</strong>
+        UNE RUE EN <span style="color:#a89000;font-weight:800;">RS C1</span> (RECYCLAGE 1×/SEMAINE) ET UNE RUE EN <span style="color:#C65911;font-weight:800;">BI C1</span> (BACS INDIVIDUELS 1×/SEMAINE) ONT DES CAMIONS, DES ÉQUIPES ET DES JOURS DIFFÉRENTS.<br>
+        <span style="font-size:9px;color:var(--muted);">CHAQUE COMBINAISON TYPE+FRÉQUENCE A SA PROPRE COULEUR OFFICIELLE (RÉFÉRENTIEL TABLE MÉTIER).</span>
+      </div>
+      <!-- BARRES FLUX+FREQUENCE avec couleurs officielles -->
+      <div class="barres">
+        <!-- RS C1 #FFFF66 -->
+        <div class="ligne-b" style="align-items:center;">
+          <div style="width:200px;flex-shrink:0;display:flex;flex-direction:column;gap:1px;">
+            <div style="display:flex;align-items:center;gap:6px;">
+              <div style="width:14px;height:14px;background:#FFFF66;border:2px solid #B8A800;border-radius:3px;flex-shrink:0;"></div>
+              <span style="font-size:10px;font-weight:900;letter-spacing:.5px;">RS C1</span>
+            </div>
+            <div style="font-size:8px;color:var(--muted);padding-left:20px;">RECYCLABLES SECS · 1×/SEMAINE</div>
+          </div>
+          <div class="piste-b"><div class="fill-b" style="width:25%;background:#B8A800;color:white;">2 687 RUES</div></div>
+          <div class="val-b" style="font-size:11px;font-weight:900;color:#a89000;">25%</div>
+        </div>
+        <!-- BI C1 #CD9B69 -->
+        <div class="ligne-b" style="align-items:center;">
+          <div style="width:200px;flex-shrink:0;display:flex;flex-direction:column;gap:1px;">
+            <div style="display:flex;align-items:center;gap:6px;">
+              <div style="width:14px;height:14px;background:#CD9B69;border:2px solid #7A5230;border-radius:3px;flex-shrink:0;"></div>
+              <span style="font-size:10px;font-weight:900;letter-spacing:.5px;">BI C1</span>
+            </div>
+            <div style="font-size:8px;color:var(--muted);padding-left:20px;">BACS INDIVIDUELS · 1×/SEMAINE</div>
+          </div>
+          <div class="piste-b"><div class="fill-b" style="width:13%;background:#CD9B69;color:white;">1 450 RUES</div></div>
+          <div class="val-b" style="font-size:11px;font-weight:900;color:#7A5230;">13%</div>
+        </div>
+        <!-- OM C1 hérité #D9D9D9 -->
+        <div class="ligne-b" style="align-items:center;">
+          <div style="width:200px;flex-shrink:0;display:flex;flex-direction:column;gap:1px;">
+            <div style="display:flex;align-items:center;gap:6px;">
+              <div style="width:14px;height:14px;background:#D9D9D9;border:2px solid #888;border-radius:3px;flex-shrink:0;"></div>
+              <span style="font-size:10px;font-weight:900;letter-spacing:.5px;">OM C1 <span style="font-size:8px;font-weight:600;">(HÉRITÉ)</span></span>
+            </div>
+            <div style="font-size:8px;color:var(--muted);padding-left:20px;">ORDURES MÉNAGÈRES · 1×/SEMAINE</div>
+          </div>
+          <div class="piste-b"><div class="fill-b" style="width:13%;background:#aaa;color:white;">1 388 RUES</div></div>
+          <div class="val-b" style="font-size:11px;font-weight:900;color:#888;">13%</div>
+        </div>
+        <!-- OM C2 #B889DB -->
+        <div class="ligne-b" style="align-items:center;">
+          <div style="width:200px;flex-shrink:0;display:flex;flex-direction:column;gap:1px;">
+            <div style="display:flex;align-items:center;gap:6px;">
+              <div style="width:14px;height:14px;background:#B889DB;border:2px solid #6A3DAF;border-radius:3px;flex-shrink:0;"></div>
+              <span style="font-size:10px;font-weight:900;letter-spacing:.5px;">OM C2</span>
+            </div>
+            <div style="font-size:8px;color:var(--muted);padding-left:20px;">ORDURES MÉNAGÈRES · 2×/SEMAINE</div>
+          </div>
+          <div class="piste-b"><div class="fill-b" style="width:14%;background:#B889DB;color:white;">1 526 RUES</div></div>
+          <div class="val-b" style="font-size:11px;font-weight:900;color:#6A3DAF;">14%</div>
+        </div>
+        <!-- BI C2 #C65911 -->
+        <div class="ligne-b" style="align-items:center;">
+          <div style="width:200px;flex-shrink:0;display:flex;flex-direction:column;gap:1px;">
+            <div style="display:flex;align-items:center;gap:6px;">
+              <div style="width:14px;height:14px;background:#C65911;border:2px solid #7A3300;border-radius:3px;flex-shrink:0;"></div>
+              <span style="font-size:10px;font-weight:900;letter-spacing:.5px;">BI C2</span>
+            </div>
+            <div style="font-size:8px;color:var(--muted);padding-left:20px;">BACS INDIVIDUELS · 2×/SEMAINE</div>
+          </div>
+          <div class="piste-b"><div class="fill-b" style="width:14%;background:#C65911;color:white;">1 462 RUES</div></div>
+          <div class="val-b" style="font-size:11px;font-weight:900;color:#7A3300;">13%</div>
+        </div>
+        <!-- OM C05 #D9D9D9 -->
+        <div class="ligne-b" style="align-items:center;">
+          <div style="width:200px;flex-shrink:0;display:flex;flex-direction:column;gap:1px;">
+            <div style="display:flex;align-items:center;gap:6px;">
+              <div style="width:14px;height:14px;background:#D9D9D9;border:2px solid #888;border-radius:3px;flex-shrink:0;"></div>
+              <span style="font-size:10px;font-weight:900;letter-spacing:.5px;">OM C05</span>
+            </div>
+            <div style="font-size:8px;color:var(--muted);padding-left:20px;">ORDURES MÉNAGÈRES · 1 SEMAINE SUR 2</div>
+          </div>
+          <div class="piste-b"><div class="fill-b" style="width:12%;background:#bbb;color:white;">1 277 RUES</div></div>
+          <div class="val-b" style="font-size:11px;font-weight:900;color:#888;">12%</div>
+        </div>
+        <!-- EN C05 #BDD7EE -->
+        <div class="ligne-b" style="align-items:center;">
+          <div style="width:200px;flex-shrink:0;display:flex;flex-direction:column;gap:1px;">
+            <div style="display:flex;align-items:center;gap:6px;">
+              <div style="width:14px;height:14px;background:#BDD7EE;border:2px solid #3A7ABF;border-radius:3px;flex-shrink:0;"></div>
+              <span style="font-size:10px;font-weight:900;letter-spacing:.5px;">EN C05</span>
+            </div>
+            <div style="font-size:8px;color:var(--muted);padding-left:20px;">ENCOMBRANTS · 1 SEMAINE SUR 2</div>
+          </div>
+          <div class="piste-b"><div class="fill-b" style="width:10%;background:#BDD7EE;color:#333;">1 049 RUES</div></div>
+          <div class="val-b" style="font-size:11px;font-weight:900;color:#3A7ABF;">10%</div>
+        </div>
+        <!-- OM C4 #FFC000 -->
+        <div class="ligne-b" style="align-items:center;">
+          <div style="width:200px;flex-shrink:0;display:flex;flex-direction:column;gap:1px;">
+            <div style="display:flex;align-items:center;gap:6px;">
+              <div style="width:14px;height:14px;background:#FFC000;border:2px solid #B07800;border-radius:3px;flex-shrink:0;"></div>
+              <span style="font-size:10px;font-weight:900;letter-spacing:.5px;">OM C4</span>
+            </div>
+            <div style="font-size:8px;color:var(--muted);padding-left:20px;">ORDURES MÉNAGÈRES · 4×/SEMAINE</div>
+          </div>
+          <div class="piste-b"><div class="fill-b" style="width:1%;background:#FFC000;color:#333;min-width:40px;">16 RUES</div></div>
+          <div class="val-b" style="font-size:11px;font-weight:900;color:#B07800;">&lt;1%</div>
+        </div>
+      </div>
+      <!-- TOTAL -->
+      <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;">
+        <div style="font-size:9px;color:var(--muted);letter-spacing:1px;">TOTAL TABLE MÉTIER</div>
+        <div style="font-size:20px;font-weight:900;color:var(--blue);">10 855 RUES PLANIFIÉES</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ CARTE ══ -->
+<div id="page-carte" class="page">
+  <div class="section">
+    <div class="titre">CARTE INTERACTIVE — 6 COMMUNES DU PÉRIMÈTRE CAESM LOT 2</div>
+    <div class="ctrls">
+      <button class="btn-filtre actif" onclick="filtrer('toutes',this)">🗺️ TOUTES LES COMMUNES</button>
+      <button class="btn-filtre" onclick="filtrer('OM',this)" style="border-color:var(--om);color:var(--om);">🟣 OM</button>
+      <button class="btn-filtre" onclick="filtrer('RS',this)" style="border-color:#b8a800;color:#b8a800;">🟡 RS</button>
+      <button class="btn-filtre" onclick="filtrer('BI',this)" style="border-color:var(--bi);color:var(--bi);">🟠 BI</button>
+      <button class="btn-filtre" onclick="filtrer('EN',this)" style="border-color:var(--en);color:var(--en);">🔵 EN</button>
+    </div>
+    <div class="carte-env">
+      <div id="map"></div>
+      <div id="carte-leg">
+        <div class="leg-item"><div class="leg-sw" style="background:#7C3AED"></div>DUCOS — 422</div>
+        <div class="leg-item"><div class="leg-sw" style="background:#2563EB"></div>RIVIÈRE-SALÉE — 247</div>
+        <div class="leg-item"><div class="leg-sw" style="background:#0D9488"></div>SAINTE-LUCE — 285</div>
+        <div class="leg-item"><div class="leg-sw" style="background:#DB2777"></div>LES TROIS-ÎLETS — 201</div>
+        <div class="leg-item"><div class="leg-sw" style="background:#E07B00"></div>LE DIAMANT — 200</div>
+        <div class="leg-item"><div class="leg-sw" style="background:#0891B2"></div>LES ANSES-D'ARLET — 133</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ PHASES PROJET ══ -->
+<div id="page-phases" class="page">
+
+  <div class="section">
+    <div class="titre">PIPELINE GPS — PHASES CLÔTURÉES ✅</div>
+    <div class="g2">
+      <div class="phase-card fait">
+        <div class="phase-header"><span class="badge b-vert">✅ CLÔTURÉE</span><span class="phase-num">PHASE GPS — CONSOLIDATION DES DONNÉES TERRAIN</span></div>
+        <div class="phase-desc">67 CSV GPS HISTORIQUES → 67 GPKG FILTRÉS PAR CAMION. ZONE DE FILTRAGE SPATIALE CONSTRUITE : 424,8 KM². FICHIERS PERMANENTS PRODUITS.</div>
+        <div class="phase-chiffres">
+          <span class="chiffre-pill">67 CSV → 67 GPKG</span>
+          <span class="chiffre-pill">ZONE 424,8 KM²</span>
+          <span class="chiffre-pill">EPSG:5490</span>
+          <span class="chiffre-pill">TRAJET DÉPÔT→ROBERT 16,06 KM</span>
+        </div>
+        <div style="margin-top:8px;font-size:9px;color:var(--muted);">FICHIERS CLÉS : <code>GEOBASE/ZONE_FILTRAGE_TOTALE_5490.gpkg</code> · <code>GEOBASE/TRAJET_DEPOT_ROBERT_5490.gpkg</code> · <code>DATA/CAESM_GPKG/</code> (67 FICHIERS)</div>
+      </div>
+      <div class="phase-card fait">
+        <div class="phase-header"><span class="badge b-vert">✅ CLÔTURÉE</span><span class="phase-num">PHASE 12J — CIRCUITS V2 COUVERTURE CORRIGÉE</span></div>
+        <div class="phase-desc">CIRCUITS GPS PAR ZONE TERRITORIALE, COUVERTURE CORRIGÉE. BASE DE TRAVAIL POUR LES PHASES SUIVANTES DE MATCHING BACS.</div>
+        <div class="phase-chiffres"><span class="chiffre-pill">CIRCUIT V2 COUVERTURE</span><span class="chiffre-pill">DOSSIER CAESM_CIRCUITS_EXPORT/</span><span class="chiffre-pill">⚠️ 20/410 EXPORTÉS</span></div>
+        <div style="margin-top:8px;font-size:9px;color:var(--muted);">FICHIER CLÉ : <code>DATA/exports/circuits_v2_couverture_corrigee_phase12j.gpkg</code></div>
+      </div>
+      <div class="phase-card fait">
+        <div class="phase-header"><span class="badge b-vert">✅ CLÔTURÉE</span><span class="phase-num">PHASE HLP — CORRIDOR HORS LIEU DE PAUSE</span></div>
+        <div class="phase-desc">TRAJET RÉSEAU ROUTIER DÉPÔT (ZI LÉZARDE) → SMTVD LESTRADE LE ROBERT. LIGNE NOIRE TIRETÉE SUR LES CARTES HTML.</div>
+        <div class="phase-chiffres"><span class="chiffre-pill">16,06 KM</span><span class="chiffre-pill">SAUVEGARDÉ GPKG</span></div>
+        <div style="margin-top:8px;font-size:9px;color:var(--muted);">FICHIER CLÉ : <code>GEOBASE/TRAJET_DEPOT_ROBERT_5490.gpkg</code></div>
+      </div>
+      <div class="phase-card fait">
+        <div class="phase-header"><span class="badge b-vert">✅ CLÔTURÉE</span><span class="phase-num">PHASES 28–32 — DIAGNOSTIC & RECONSTRUCTION BACS C2 OM</span></div>
+        <div class="phase-desc">INVENTAIRE DE LA BASE BACS TERRAIN. 87 178 POINTS GPS BRUTS + 22 722 POINTS D'ARRÊT VALIDES. ENRICHISSEMENT SPATIAL PRÉLIMINAIRE.</div>
+        <div class="phase-chiffres">
+          <span class="chiffre-pill">87 178 POINTS GPS</span>
+          <span class="chiffre-pill">22 722 ARRÊTS</span>
+          <span class="chiffre-pill">1 212 BACS</span>
+          <span class="chiffre-pill">453 COUVERTS 37,4%</span>
+        </div>
+        <div style="margin-top:8px;font-size:9px;color:var(--muted);">SCRIPTS : <code>SRC/controle/28_</code> à <code>32_</code> — NE PAS RELANCER</div>
+      </div>
+      <div class="phase-card fait">
+        <div class="phase-header"><span class="badge b-vert">✅ CLÔTURÉE</span><span class="phase-num">PHASE 33 — ENRICHISSEMENT SPATIAL BACS C2</span></div>
+        <div class="phase-desc">RAPPROCHEMENT SPATIAL DE TOUS LES POINTS SUR LE RÉSEAU IGN. BUG INITIAL (0/109 900) RÉSOLU PAR RESTRUCTURATION DE MAIN(). RÉSULTAT ACCEPTÉ PAR L'UTILISATEUR.</div>
+        <div class="phase-chiffres">
+          <span class="chiffre-pill">109 900 POINTS TRAITÉS</span>
+          <span class="chiffre-pill">61 859 RUES IDENTIFIÉES</span>
+          <span class="chiffre-pill">880 SECTEURS PRIORITAIRES</span>
+          <span class="chiffre-pill">18 731/22 722 ARRÊTS MATCHÉS</span>
+        </div>
+        <div style="margin-top:8px;font-size:9px;color:var(--muted);">FICHIER CLÉ : <code>DATA/exports/ENRICHISSEMENT_SPATIAL_BACS_C2_REFERENTIELS.gpkg</code></div>
+      </div>
+      <div class="phase-card fait">
+        <div class="phase-header"><span class="badge b-vert">✅ CLÔTURÉE</span><span class="phase-num">PHASE 34 — ENRICHISSEMENT NOMS RUES API BAN/OSM</span></div>
+        <div class="phase-desc">API BAN ET NOMINATIM SUR LES TRONÇONS SANS NOM. LES NOMS API SONT DES CANDIDATS (NOM_CANDIDAT_API), JAMAIS DES VÉRITÉS VALIDÉES.</div>
+        <div class="phase-chiffres">
+          <span class="chiffre-pill">1 313 TRONÇONS INTERROGÉS</span>
+          <span class="chiffre-pill">2 062 NOMS CONFORTÉS</span>
+          <span class="chiffre-pill">245 À CONTRÔLER</span>
+          <span class="chiffre-pill">62 CONTRADICTOIRES</span>
+        </div>
+        <div style="margin-top:8px;font-size:9px;color:var(--muted);">FICHIER CLÉ : <code>DATA/exports/ENRICHISSEMENT_NOMS_RUES_API_BACS_C2.gpkg</code> — NE PAS RELANCER LES API</div>
+      </div>
+      <div class="phase-card fait">
+        <div class="phase-header"><span class="badge b-vert">✅ CLÔTURÉE</span><span class="phase-num">PHASE 35 — LISTE COURTE DE VALIDATION MÉTIER</span></div>
+        <div class="phase-desc">COMBINAISON PRIORITÉ GÉOMÉTRIQUE + NOM API + POINTS D'ARRÊT. LIVRABLE PRINCIPAL POUR LA VALIDATION EXPERT TERRAIN.</div>
+        <div class="phase-chiffres">
+          <span class="chiffre-pill">27 LIGNES</span>
+          <span class="chiffre-pill">20 TRONÇONS DISTINCTS</span>
+          <span class="chiffre-pill">13 PRIORITAIRE</span>
+          <span class="chiffre-pill">14 À CONTRÔLER</span>
+          <span class="chiffre-pill">BAN/OSM CONVERGENT : 4</span>
+          <span class="chiffre-pill">DIVERGENTS : 14</span>
+        </div>
+        <div style="margin-top:8px;font-size:9px;color:var(--muted);">FICHIER CLÉ : <code>DATA/exports/LISTE_COURTE_VALIDATION_C2_OM_BACS_API.csv</code></div>
+      </div>
+      <div class="phase-card fait">
+        <div class="phase-header"><span class="badge b-vert">✅ VALIDÉE VISUELLEMENT</span><span class="phase-num">CARTES HTML — EQ07W V13 (FILTRE LAMENTIN)</span></div>
+        <div class="phase-desc">FILTRE SPATIAL LAMENTIN : LAT ≤ 14,615 (ENTRÉE DÉPÔT ZI LÉZARDE). EXCLU : LE ROBERT ET LA TRINITÉ. VALIDÉE PAR SCREENSHOT UTILISATEUR.</div>
+        <div class="phase-chiffres">
+          <span class="chiffre-pill">108 KO</span>
+          <span class="chiffre-pill">✅ VALIDÉE</span>
+          <span class="chiffre-pill">⚠️ NON INTÉGRÉE CARTE PRINCIPALE</span>
+        </div>
+        <div style="margin-top:8px;font-size:9px;color:var(--muted);">FICHIER : <code>RATTACHEMENT_GPS_CIRCUITS/TEST_ROUTAGE_EQ07W_V13.html</code></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="titre">PHASES EN COURS / EN ATTENTE ⏳</div>
+    <div class="g2">
+      <div class="phase-card encours">
+        <div class="phase-header"><span class="badge b-orange">⚠️ MEILLEURE VERSION</span><span class="phase-num">CARTES HTML — RSA EQ01 V6B</span></div>
+        <div class="phase-desc">MÉTHODE THÉORIQUE (PONTOS → RÉSEAU IGN) RETENUE. PROBLÈME NON RÉSOLU : ROUTE DE CHAMPIGNY (PRISON DUCOS) ISOLÉE À 5,5 KM DU BOURG RSA.</div>
+        <div class="phase-chiffres">
+          <span class="chiffre-pill">59 SEGMENTS / 8,4 KM COLLECTE</span>
+          <span class="chiffre-pill">13 SEGMENTS HLP / 5,6 KM</span>
+          <span class="chiffre-pill">57 PONTOS DE RÉFÉRENCE</span>
+          <span class="chiffre-pill">🔴 CHAMPIGNY ISOLÉ</span>
+        </div>
+        <div style="margin-top:8px;font-size:9px;color:var(--muted);">FICHIER : <code>RATTACHEMENT_GPS_CIRCUITS/TEST_RSA_LJ_C2_EQ01_V6b.html</code></div>
+      </div>
+      <div class="phase-card attente">
+        <div class="phase-header"><span class="badge b-gris">⏳ EN ATTENTE</span><span class="phase-num">EXPORT 390 CIRCUITS MANQUANTS</span></div>
+        <div class="phase-desc">EXPORT INTERROMPU APRÈS 20/410 CIRCUITS (TIMEOUT BASH). APPROCHE CORRECTE : TRACÉ COMPLET = ZONE GPS + CORRIDOR HLP. UTILISER LE GPKG PERMANENT.</div>
+        <div class="phase-chiffres">
+          <span class="chiffre-pill">20/410 EXPORTÉS</span>
+          <span class="chiffre-pill">390 RESTANTS</span>
+          <span class="chiffre-pill">ZONE : GEOBASE/ZONE_FILTRAGE_TOTALE_5490.gpkg</span>
+        </div>
+      </div>
+      <div class="phase-card attente">
+        <div class="phase-header"><span class="badge b-rouge">🔴 URGENTE</span><span class="phase-num">VALIDATION MÉTIER — LISTE COURTE PHASE 35</span></div>
+        <div class="phase-desc">TRANSMETTRE LA LISTE COURTE + PROTOCOLE QGIS À L'EXPERT TERRAIN. ORDRE DE TRAITEMENT : PRIORITAIRE AVANT À CONTRÔLER, SECTEUR PAR SECTEUR.</div>
+        <div class="phase-chiffres">
+          <span class="chiffre-pill">🔴 DUCOS / HAB. GENIPA — 60 ARRÊTS</span>
+          <span class="chiffre-pill">🔴 DUCOS / HAB. COCOTTE — 54+16+12 ARRÊTS</span>
+          <span class="chiffre-pill">🟠 RSA / HAB. THORAILLE — 4 TRONÇONS DIVERGENTS</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="titre">FICHIERS CLÉS DU PROJET</div>
+    <div class="tbl-env">
+      <table>
+        <thead><tr><th>RÔLE</th><th>CHEMIN</th><th>ÉTAT</th></tr></thead>
+        <tbody>
+          <tr><td>SOURCE DE VÉRITÉ TABLE MÉTIER</td><td><code>ARCHIVE_SAUVEGARDE/01_TABLE_METIER/02_.../RUES_UNIQUES_GEOLOCALISATION_TABLE_METIER.xlsx</code></td><td><span class="badge b-vert">✅ VALIDE</span></td></tr>
+          <tr><td>ATELIER RÉGÉNÉRATION BAT</td><td><code>ARCHIVE_SAUVEGARDE/ATELIER_REGENERATION/LANCER_MON_FICHIER.bat</code></td><td><span class="badge b-vert">✅ OPÉRATIONNEL</span></td></tr>
+          <tr><td>ZONE DE FILTRAGE GPS PERMANENTE</td><td><code>GEOBASE/ZONE_FILTRAGE_TOTALE_5490.gpkg</code> — 424,8 KM²</td><td><span class="badge b-vert">✅ NE PAS RECONSTRUIRE</span></td></tr>
+          <tr><td>TRAJET DÉPÔT → SMTVD ROBERT</td><td><code>GEOBASE/TRAJET_DEPOT_ROBERT_5490.gpkg</code> — 16,06 KM</td><td><span class="badge b-vert">✅ PERMANENT</span></td></tr>
+          <tr><td>LISTE COURTE VALIDATION PHASE 35</td><td><code>DATA/exports/LISTE_COURTE_VALIDATION_C2_OM_BACS_API.csv</code></td><td><span class="badge b-orange">⏳ À VALIDER TERRAIN</span></td></tr>
+          <tr><td>ENRICHISSEMENT SPATIAL BACS C2</td><td><code>DATA/exports/ENRICHISSEMENT_SPATIAL_BACS_C2_REFERENTIELS.gpkg</code></td><td><span class="badge b-vert">✅ BASE DE TRAVAIL PHASE 33</span></td></tr>
+          <tr><td>RÉFÉRENTIEL RUES IGN (GÉOMÉTRIE VALIDE)</td><td><code>GEOBASE/RUES_SEEN_IGN_BAN_CAESM_5490.gpkg</code></td><td><span class="badge b-vert">✅ UTILISER CELUI-CI</span></td></tr>
+          <tr><td>RÉFÉRENTIEL RUES IGN (ENRICHI — CORROMPU)</td><td><code>GEOBASE/RUES_SEEN_IGN_BAN_CAESM_ENRICHI_5490.gpkg</code></td><td><span class="badge b-rouge">⚠️ GÉOMÉTRIE INFINITY — NE PAS UTILISER DIRECTEMENT</span></td></tr>
+          <tr><td>TOUS LES CIRCUITS OSRM CONSOLIDÉS</td><td><code>ARCHIVE_SAUVEGARDE/04_CIRCUITS_COLLECTE/TOUS_CIRCUITS_OSRM.GEOJSON</code></td><td><span class="badge b-vert">✅ 24,4 MB</span></td></tr>
+          <tr><td>TABLE MÉTIER CSV CORRIGÉE</td><td><code>ARCHIVE_SAUVEGARDE/01_TABLE_METIER/01_REFERENCE_ACTUELLE/TABLE_METIER_SDD_METIER_CORRIGE.csv</code></td><td><span class="badge b-vert">✅ 10 855 LIGNES</span></td></tr>
+          <tr><td>CARTES HTML — EQ07W V13 VALIDÉE</td><td><code>RATTACHEMENT_GPS_CIRCUITS/TEST_ROUTAGE_EQ07W_V13.html</code></td><td><span class="badge b-jaune">✅ VALIDÉE — À INTÉGRER</span></td></tr>
+          <tr><td>CARTES HTML — RSA EQ01 MEILLEURE VERSION</td><td><code>RATTACHEMENT_GPS_CIRCUITS/TEST_RSA_LJ_C2_EQ01_V6b.html</code></td><td><span class="badge b-orange">⚠️ CHAMPIGNY ISOLÉ</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- ══ GÉOLOCALISATION ══ -->
+<div id="page-geoloc" class="page">
+  <div class="section">
+    <div class="titre">ÉTAT DE LA GÉOLOCALISATION DES RUES UNIQUES</div>
+    <div class="g4">
+      <div class="kpi c2"><span class="kpi-ico">✅</span><div class="kpi-val">11</div><div class="kpi-lbl">LOCALISÉES AVEC CERTITUDE</div><div class="kpi-sub">SCORE &gt; 90% — AUCUNE ACTION</div></div>
+      <div class="kpi c4"><span class="kpi-ico">🔵</span><div class="kpi-val">147</div><div class="kpi-lbl">LOCALISÉES PROBABLEMENT</div><div class="kpi-sub">SCORE 70–90% — À CONFIRMER</div></div>
+      <div class="kpi c3"><span class="kpi-ico">⚠️</span><div class="kpi-val">376</div><div class="kpi-lbl">LOCALISATION INCERTAINE</div><div class="kpi-sub">SCORE &lt; 70% — VÉRIFICATION TERRAIN</div></div>
+      <div class="kpi c5"><span class="kpi-ico">❓</span><div class="kpi-val">954</div><div class="kpi-lbl">STATUT NON RENSEIGNÉ</div><div class="kpi-sub">CHAMP STATUT_LOCALISATION VIDE</div></div>
+    </div>
+  </div>
+  <div class="g2">
+    <div class="section">
+      <div class="titre">SCORE MOYEN DE GÉOLOCALISATION</div>
+      <div class="card" style="text-align:center;">
+        <div class="sous-titre" style="text-align:left;">SCORE API BAN. 1,0 = ADRESSE EXACTE · 0,0 = AUCUN RÉSULTAT.</div>
+        <div style="font-size:60px;font-weight:900;color:var(--green);line-height:1;margin:14px 0 3px;">0,815</div>
+        <div style="font-size:9px;letter-spacing:2px;color:var(--muted);">SCORE MOYEN — 1 488 RUES</div>
+        <div style="margin-top:14px;" class="barres">
+          <div class="ligne-b"><div class="lbl-b">EXCELLENT ≥ 0,9</div><div class="piste-b"><div class="fill-b" style="width:40%;background:var(--green);">≈595 RUES</div></div></div>
+          <div class="ligne-b"><div class="lbl-b">BON 0,7–0,9</div><div class="piste-b"><div class="fill-b" style="width:35%;background:var(--blue);">≈521 RUES</div></div></div>
+          <div class="ligne-b"><div class="lbl-b">MOYEN 0,5–0,7</div><div class="piste-b"><div class="fill-b" style="width:15%;background:var(--orange);">≈223 RUES</div></div></div>
+          <div class="ligne-b"><div class="lbl-b">FAIBLE &lt; 0,5</div><div class="piste-b"><div class="fill-b" style="width:10%;background:var(--red);">≈149 RUES</div></div></div>
+        </div>
+        <div style="font-size:9px;color:var(--muted);margin-top:10px;letter-spacing:1px;">MIN : 0,321 · MAX : 0,967</div>
+      </div>
+    </div>
+    <div class="section">
+      <div class="titre">RUES GÉOLOCALISÉES PAR COMMUNE</div>
+      <div class="card"><div class="sous-titre">RUES UNIQUES AVEC COORDONNÉES CALCULÉES.</div>
+        <div class="barres">
+          <div class="ligne-b"><div class="lbl-b">DUCOS</div><div class="piste-b"><div class="fill-b" style="width:28%;background:#7C3AED;">422</div></div><div class="val-b">422 RUES</div></div>
+          <div class="ligne-b"><div class="lbl-b">SAINTE-LUCE</div><div class="piste-b"><div class="fill-b" style="width:19%;background:#0D9488;">285</div></div><div class="val-b">285 RUES</div></div>
+          <div class="ligne-b"><div class="lbl-b">RIVIÈRE-SALÉE</div><div class="piste-b"><div class="fill-b" style="width:17%;background:#2563EB;">247</div></div><div class="val-b">247 RUES</div></div>
+          <div class="ligne-b"><div class="lbl-b">LES TROIS-ÎLETS</div><div class="piste-b"><div class="fill-b" style="width:14%;background:#DB2777;">201</div></div><div class="val-b">201 RUES</div></div>
+          <div class="ligne-b"><div class="lbl-b">LE DIAMANT</div><div class="piste-b"><div class="fill-b" style="width:14%;background:#E07B00;">200</div></div><div class="val-b">200 RUES</div></div>
+          <div class="ligne-b"><div class="lbl-b">LES ANSES-D'ARLET</div><div class="piste-b"><div class="fill-b" style="width:9%;background:#0891B2;">133</div></div><div class="val-b">133 RUES</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="section">
+    <div class="titre">DÉTAIL DES STATUTS DE GÉOLOCALISATION</div>
+    <div class="tbl-env"><table>
+      <thead><tr><th>STATUT</th><th>NB RUES</th><th>SIGNIFICATION</th><th>ACTION REQUISE</th><th>PRIORITÉ</th></tr></thead>
+      <tbody>
+        <tr><td><span class="badge b-orange">À VÉRIFIER</span></td><td><strong>376</strong></td><td>COORDONNÉES TROUVÉES MAIS PEU FIABLES</td><td>VALIDATION MANUELLE OU TERRAIN</td><td><span class="badge b-rouge">HAUTE</span></td></tr>
+        <tr><td><span class="badge b-gris">STATUT VIDE</span></td><td><strong>954</strong></td><td>CHAMP STATUT_LOCALISATION NON RENSEIGNÉ</td><td>RELANCER LE PIPELINE OU RENSEIGNER</td><td><span class="badge b-orange">HAUTE</span></td></tr>
+        <tr><td><span class="badge b-bleu">LOCALISÉ PROBABLE</span></td><td><strong>147</strong></td><td>COORDONNÉES FIABLES MAIS NON CERTAINES</td><td>CONFIRMER VIA BAN OU TERRAIN</td><td><span class="badge b-gris">MOYEN</span></td></tr>
+        <tr><td><span class="badge b-vert">LOCALISÉ CERTAIN</span></td><td><strong>11</strong></td><td>ADRESSE EXACTE TROUVÉE (SCORE &gt; 90%)</td><td>AUCUNE ACTION REQUISE</td><td><span class="badge b-vert">OK ✓</span></td></tr>
+      </tbody>
+    </table></div>
+  </div>
+</div>
+
+<!-- ══ CIRCUITS ══ -->
+<div id="page-circuits" class="page">
+  <div class="section">
+    <div class="titre">VUE D'ENSEMBLE CIRCUITS</div>
+    <div class="g4">
+      <div class="kpi c1"><span class="kpi-ico">🔢</span><div class="kpi-val">381</div><div class="kpi-lbl">CIRCUITS OSRM GÉNÉRÉS</div><div class="kpi-sub">TRACÉS VIA API OSRM</div></div>
+      <div class="kpi c2"><span class="kpi-ico">💾</span><div class="kpi-val">24,4 MB</div><div class="kpi-lbl">FICHIER CONSOLIDÉ</div><div class="kpi-sub">TOUS_CIRCUITS_OSRM.GEOJSON</div></div>
+      <div class="kpi c4"><span class="kpi-ico">👥</span><div class="kpi-val">16</div><div class="kpi-lbl">ÉQUIPES DE COLLECTE</div><div class="kpi-sub">ÉQUIPE 01 → ÉQUIPE 16</div></div>
+      <div class="kpi c3"><span class="kpi-ico">⚠️</span><div class="kpi-val">20/410</div><div class="kpi-lbl">CIRCUITS EXPORTÉS (INCOMPLET)</div><div class="kpi-sub">390 CIRCUITS RESTANTS À EXPORTER</div></div>
+    </div>
+  </div>
+  <div class="section">
+    <div class="titre">PALETTE OFFICIELLE TABLE MÉTIER — COULEURS FIGÉES</div>
+    <div class="card">
+      <div class="sous-titre">RÉFÉRENTIEL OFFICIEL — AUCUNE MODIFICATION SANS DÉCISION MÉTIER. APPLIQUÉ AUX TRACÉS GPS, CARTES HTML ET TABLEAUX EXCEL.</div>
+      <div class="tbl-env" style="margin-top:10px;box-shadow:none;">
+        <table>
+          <thead><tr><th>FLUX + FRÉQUENCE</th><th>COULEUR</th><th>HEX PRINCIPAL</th><th>HEX CONTOUR</th><th>SIGNIFICATION</th></tr></thead>
+          <tbody>
+            <tr><td><strong>RS C1</strong></td><td><span class="swatch" style="background:#FFFF66;"></span> JAUNE CLAIR</td><td><code>#FFFF66</code></td><td><code>#B8A800</code></td><td>RECYCLABLES SECS — 1×/SEMAINE</td></tr>
+            <tr><td><strong>BI C1</strong></td><td><span class="swatch" style="background:#CD9B69;"></span> OCRE / BRUN</td><td><code>#CD9B69</code></td><td><code>#7A5230</code></td><td>BACS INDIVIDUELS — 1×/SEMAINE</td></tr>
+            <tr><td><strong>BI C2</strong></td><td><span class="swatch" style="background:#C65911;"></span> ORANGE FONCÉ</td><td><code>#C65911</code></td><td><code>#7A3300</code></td><td>BACS INDIVIDUELS — 2×/SEMAINE</td></tr>
+            <tr><td><strong>OM C2</strong></td><td><span class="swatch" style="background:#B889DB;"></span> VIOLET CLAIR</td><td><code>#B889DB</code></td><td><code>#6A3DAF</code></td><td>ORDURES MÉNAGÈRES — 2×/SEMAINE</td></tr>
+            <tr><td><strong>OM C4</strong></td><td><span class="swatch" style="background:#FFC000;"></span> JAUNE ORANGÉ</td><td><code>#FFC000</code></td><td><code>#B07800</code></td><td>ORDURES MÉNAGÈRES — 4×/SEMAINE</td></tr>
+            <tr><td><strong>OM C05</strong></td><td><span class="swatch" style="background:#D9D9D9;border-color:#999"></span> GRIS CLAIR</td><td><code>#D9D9D9</code></td><td><code>#888888</code></td><td>ORDURES MÉNAGÈRES — 1 SEMAINE SUR 2</td></tr>
+            <tr><td><strong>EN C05</strong></td><td><span class="swatch" style="background:#BDD7EE;"></span> BLEU CLAIR</td><td><code>#BDD7EE</code></td><td><code>#3A7ABF</code></td><td>ENCOMBRANTS — 1 SEMAINE SUR 2</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ ARCHIVE ══ -->
+<div id="page-archive" class="page">
+  <div class="section">
+    <div class="titre">STRUCTURE ARCHIVE_SAUVEGARDE — ÉTAT PAR DOSSIER</div>
+    <div class="g3">
+      <div class="dos-card fait"><div class="dos-header"><span class="dos-ico">📚</span><span class="dos-nom">00_DOCUMENTATION</span><span class="pastille p-fait">✅ COMPLET</span></div><div class="dos-desc">RÈGLES MÉTIER, SPÉCIFICATIONS, RÉFÉRENTIELS, GUIDES, HISTORIQUE</div><div class="fil-list"><div class="fil-item"><div class="fil-dot d-vert"></div><span class="fil-txt">01_REGLES/ · 02_SPECS/ · 03_REFERENTIEL/</span></div><div class="fil-item"><div class="fil-dot d-vert"></div><span class="fil-txt">04_GUIDES/ · 05_HISTORIQUE/</span></div><div class="fil-item"><div class="fil-dot d-vert"></div><span class="fil-txt">00_INDEX/handoff.md · GARDE-FOUS.md</span></div></div><textarea class="zone-note" placeholder="NOTES..." id="note-doc"></textarea><div style="display:flex;align-items:center;"><button class="btn-save" onclick="sv('doc')">💾 SAUVEGARDER</button><span class="msg-save" id="msg-doc">✅ OK</span></div></div>
+      <div class="dos-card fait"><div class="dos-header"><span class="dos-ico">📊</span><span class="dos-nom">01_TABLE_METIER</span><span class="pastille p-fait">✅ COMPLET</span></div><div class="dos-desc">SOURCE DE VÉRITÉ + GÉOLOCALISATION RUES + HISTORIQUE + LIVRABLES</div><div class="fil-list"><div class="fil-item"><div class="fil-dot d-vert"></div><span class="fil-txt">01_REFERENCE_ACTUELLE/ — TABLE CORRIGÉE</span></div><div class="fil-item"><div class="fil-dot d-ora"></div><span class="fil-txt">02_RUES_UNIQUES_GEOLOCALISATION/ — 376 À VÉRIFIER</span></div><div class="fil-item"><div class="fil-dot d-vert"></div><span class="fil-txt">03_VERSIONS_HISTORIQUE/ — 04_LIVRABLES_DERIVES/</span></div></div><textarea class="zone-note" placeholder="NOTES..." id="note-tm"></textarea><div style="display:flex;align-items:center;"><button class="btn-save" onclick="sv('tm')">💾 SAUVEGARDER</button><span class="msg-save" id="msg-tm">✅ OK</span></div></div>
+      <div class="dos-card encours"><div class="dos-header"><span class="dos-ico">🌐</span><span class="dos-nom">03_CARTE_CIRCUITS</span><span class="pastille p-enc">🔧 EN COURS</span></div><div class="dos-desc">CARTES INTERACTIVES HTML — MAPLIBRE + LEAFLET</div><div class="fil-list"><div class="fil-item"><div class="fil-dot d-vert"></div><span class="fil-txt">01_CARTE_MAPLIBRE/ + 02_CARTE_LEAFLET/</span></div><div class="fil-item"><div class="fil-dot d-ora"></div><span class="fil-txt">INDEX.HTML RACINE — VERSION CONSOLIDÉE</span></div><div class="fil-item"><div class="fil-dot d-gris"></div><span class="fil-txt">CARTE GPS RATTACHEMENT — À CRÉER</span></div></div><textarea class="zone-note" placeholder="NOTES..." id="note-carte"></textarea><div style="display:flex;align-items:center;"><button class="btn-save" onclick="sv('carte')">💾 SAUVEGARDER</button><span class="msg-save" id="msg-carte">✅ OK</span></div></div>
+      <div class="dos-card encours"><div class="dos-header"><span class="dos-ico">🗺️</span><span class="dos-nom">04_CIRCUITS_COLLECTE</span><span class="pastille p-enc">🔧 EN COURS</span></div><div class="dos-desc">FICHIERS GEOJSON DES CIRCUITS OSRM CONSOLIDÉS</div><div class="fil-list"><div class="fil-item"><div class="fil-dot d-vert"></div><span class="fil-txt">TOUS_CIRCUITS_OSRM.GEOJSON — 24,4 MB</span></div><div class="fil-item"><div class="fil-dot d-gris"></div><span class="fil-txt">GEOJSON INDIVIDUELS → ENCORE DANS KIMI_AGENT/</span></div><div class="fil-item"><div class="fil-dot d-gris"></div><span class="fil-txt">CIRCUITS HLP — À MIGRER</span></div></div><textarea class="zone-note" placeholder="NOTES..." id="note-circ"></textarea><div style="display:flex;align-items:center;"><button class="btn-save" onclick="sv('circ')">💾 SAUVEGARDER</button><span class="msg-save" id="msg-circ">✅ OK</span></div></div>
+      <div class="dos-card fait"><div class="dos-header"><span class="dos-ico">⚙️</span><span class="dos-nom">ATELIER_REGENERATION</span><span class="pastille p-fait">✅ OPÉRATIONNEL</span></div><div class="dos-desc">SCRIPTS BAT + PYTHON POUR RÉGÉNÉRER LES LIVRABLES AUTOMATIQUEMENT</div><div class="fil-list"><div class="fil-item"><div class="fil-dot d-vert"></div><span class="fil-txt">LANCER_MON_FICHIER.BAT → MODIFIER + RÉGÉNÉRER</span></div><div class="fil-item"><div class="fil-dot d-vert"></div><span class="fil-txt">LANCER_VERIFICATION.BAT → VERDICT VERT</span></div><div class="fil-item"><div class="fil-dot d-vert"></div><span class="fil-txt">_TRAVAIL/ TABLE_METIER_SOURCE.XLSX</span></div></div><textarea class="zone-note" placeholder="NOTES..." id="note-atel"></textarea><div style="display:flex;align-items:center;"><button class="btn-save" onclick="sv('atel')">💾 SAUVEGARDER</button><span class="msg-save" id="msg-atel">✅ OK</span></div></div>
+      <div class="dos-card fait"><div class="dos-header"><span class="dos-ico">📊</span><span class="dos-nom">07_DASHBOARD</span><span class="pastille p-fait">✅ CE FICHIER</span></div><div class="dos-desc">TABLEAU DE BORD DE SUIVI — FICHIER HTML AUTONOME, AUCUN SERVEUR REQUIS</div><div class="fil-list"><div class="fil-item"><div class="fil-dot d-vert"></div><span class="fil-txt">DASHBOARD.HTML — CE FICHIER</span></div></div><textarea class="zone-note" placeholder="NOTES..." id="note-dash"></textarea><div style="display:flex;align-items:center;"><button class="btn-save" onclick="sv('dash')">💾 SAUVEGARDER</button><span class="msg-save" id="msg-dash">✅ OK</span></div></div>
+    </div>
+    <div style="margin-top:12px;background:var(--surface);border:2px dashed var(--border);border-radius:12px;padding:14px;">
+      <div style="font-size:9px;font-weight:800;letter-spacing:2px;color:var(--muted);margin-bottom:6px;">⏳ PROCHAINS DOSSIERS À CRÉER</div>
+      <div class="fil-list">
+        <div class="fil-item"><div class="fil-dot d-gris"></div><span class="fil-txt">05_GPS_DONNEES_BRUTES/ → 70 CSV GPS TERRAIN</span></div>
+        <div class="fil-item"><div class="fil-dot d-gris"></div><span class="fil-txt">06_RATTACHEMENT_GPS/ → MATCHING THÉORIQUE / TERRAIN</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ RÈGLES & INTERDICTIONS ══ -->
+<div id="page-regles" class="page">
+  <div class="g2">
+    <div class="section">
+      <div class="titre">RÈGLES MÉTIER FONDAMENTALES</div>
+      <div class="tbl-env">
+        <div class="regle-item"><span class="regle-ico">📌</span><div class="regle-txt">NE JAMAIS ÉCRASER LE CHAMP <strong>VOIE</strong> SOURCE. CRÉER SYSTÉMATIQUEMENT <code>VOIE_CORRIGEE</code> + <code>SCORE_CERTITUDE</code>.</div></div>
+        <div class="regle-item"><span class="regle-ico">📌</span><div class="regle-txt">LE FICHIER DE TRAVAIL EST TOUJOURS LE <strong>XLSX RUES UNIQUES</strong> — JAMAIS LE CSV EN ÉDITION MANUELLE.</div></div>
+        <div class="regle-item"><span class="regle-ico">📌</span><div class="regle-txt">COLONNES <strong>CIRCUIT / EQUIPE / JOUR</strong> SONT EN LECTURE SEULE — NE PAS ÉDITER MANUELLEMENT.</div></div>
+        <div class="regle-item"><span class="regle-ico">📌</span><div class="regle-txt">UN NOM TROUVÉ PAR API (BAN/OSM) EST UN <strong>CANDIDAT</strong> STOCKÉ DANS <code>NOM_CANDIDAT_API</code>, JAMAIS UN NOM VALIDÉ AUTOMATIQUEMENT.</div></div>
+        <div class="regle-item"><span class="regle-ico">📌</span><div class="regle-txt">RÈGLE BAN/OSM : GARDER BAN SI FORT, SINON OSM, SINON LES DEUX SI LES NOMS DIVERGENT.</div></div>
+        <div class="regle-item"><span class="regle-ico">📌</span><div class="regle-txt">UN TRONÇON NE PEUT ÊTRE PROPOSÉ À L'INTÉGRATION QUE SI : PRIORITÉ_1 + PLUSIEURS ARRÊTS + NOM API CONFORTÉ + GÉOMÉTRIE PROCHE C2 OM + PAS DE LIAISON ARTIFICIELLE.</div></div>
+        <div class="regle-item"><span class="regle-ico">📌</span><div class="regle-txt">ORDRE DE TRAITEMENT VALIDATION : <strong>PRIORITAIRE AVANT À CONTRÔLER</strong>, REGROUPÉ PAR SECTEUR (JAMAIS LIGNE PAR LIGNE).</div></div>
+        <div class="regle-item"><span class="regle-ico">📌</span><div class="regle-txt">NE PAS RECONSTRUIRE LA ZONE DE FILTRAGE GPS MANUELLEMENT — UTILISER <code>GEOBASE/ZONE_FILTRAGE_TOTALE_5490.gpkg</code>.</div></div>
+        <div class="regle-item"><span class="regle-ico">📌</span><div class="regle-txt">TOUTE LA DOCUMENTATION ARCHIVE VIT DANS <code>00_DOCUMENTATION/</code> — NE PAS CRÉER DE FICHIERS .MD À LA RACINE ARCHIVE.</div></div>
+        <div class="regle-item"><span class="regle-ico">📌</span><div class="regle-txt">LANGUE OBLIGATOIRE : <strong>FRANÇAIS</strong> POUR TOUTES LES RÉPONSES ET TOUT LE CONTENU DU PROJET.</div></div>
+      </div>
+    </div>
+    <div class="section">
+      <div class="titre">INTERDICTIONS ABSOLUES — NE PAS REFAIRE</div>
+      <div class="tbl-env">
+        <div class="interdit-item"><div class="interdit-txt">RELANCER LES API BAN/OSM (PHASE 34 CLÔTURÉE)</div></div>
+        <div class="interdit-item"><div class="interdit-txt">RELANCER TOUTE LA CHAÎNE DE TRAITEMENT GPS</div></div>
+        <div class="interdit-item"><div class="interdit-txt">CORRIGER AUTOMATIQUEMENT LES CIRCUITS</div></div>
+        <div class="interdit-item"><div class="interdit-txt">INTÉGRER AUTOMATIQUEMENT DES TRONÇONS CANDIDATS</div></div>
+        <div class="interdit-item"><div class="interdit-txt">VALIDER UN TRONÇON UNIQUEMENT SUR LE SCORE API OU LA DISTANCE</div></div>
+        <div class="interdit-item"><div class="interdit-txt">TRAITER LES POINTS D'ARRÊT UN PAR UN (TOUJOURS PAR SECTEUR)</div></div>
+        <div class="interdit-item"><div class="interdit-txt">CRÉER UNE "TOILE D'ARAIGNÉE" (LIAISONS ARTIFICIELLES ENTRE TRONÇONS)</div></div>
+        <div class="interdit-item"><div class="interdit-txt">QUALIFIER LES BACS TERRAIN DE "HORS C2 OM" SANS VALIDATION</div></div>
+        <div class="interdit-item"><div class="interdit-txt">MODIFIER LES CSV SOURCES DANS INPUT_CAESM/ OU INPUT_CAESM_NETTOYE/</div></div>
+        <div class="interdit-item"><div class="interdit-txt">UTILISER DIRECTEMENT RUES_SEEN_IGN_BAN_CAESM_ENRICHI_5490.gpkg POUR LA GÉOMÉTRIE (COORDONNÉES INFINITY)</div></div>
+        <div class="interdit-item"><div class="interdit-txt">INCLURE LE FRANÇOIS (97210) OU SAINT-ESPRIT (97223) DANS LA ZONE DE FILTRAGE</div></div>
+        <div class="interdit-item"><div class="interdit-txt">RECRÉER DES DOSSIERS 02_PLANNING/ OU DES .MD À LA RACINE ARCHIVE</div></div>
+        <div class="interdit-item"><div class="interdit-txt">REMPLACER LE SCRIPT 32 PAR LE SCRIPT 33 — CE SONT DEUX SCRIPTS DISTINCTS</div></div>
+        <div class="interdit-item"><div class="interdit-txt">SUPPRIMER DES FICHIERS SANS CONFIRMATION EXPLICITE DE L'UTILISATEUR</div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="titre">NOMENCLATURE CODE_CIRCUIT — SEGMENTS OBLIGATOIRES</div>
+    <div class="card">
+      <div class="sous-titre">STRUCTURE : JOUR . SEMAINE . COM1 . COM2 . FLUX . EQUIPEMENT . LOT . EQUIPE . MARCHE</div>
+      <div class="tbl-env" style="margin-top:10px;box-shadow:none;">
+        <table>
+          <thead><tr><th>SEGMENT</th><th>VALEURS VALIDES</th><th>RÈGLE</th></tr></thead>
+          <tbody>
+            <tr><td>JOURS</td><td>L M W J V S D (7 CARACTÈRES)</td><td>TIRET = JOUR NON ACTIF · W = MERCREDI</td></tr>
+            <tr><td>SEMAINE</td><td>SI · SP · SC</td><td>SC UNIQUEMENT SI ÉQUIPE 100% C1 (09–13) · SI+SP SI ÉQUIPE MIXTE C05</td></tr>
+            <tr><td>COM1 / COM2</td><td>TIL ANS DUC RSA STL DIA</td><td>COM2 = XXX SI MONO-COMMUNE · JAMAIS DUC.DUC OU RSA.RSA</td></tr>
+            <tr><td>FLUX</td><td>OM BI RS EN DE DV</td><td>CODE FLUX CANONIQUE UNIQUEMENT</td></tr>
+            <tr><td>LOT</td><td>8</td><td>CAESM LOT 2 — CE N'EST PAS UNE FRÉQUENCE</td></tr>
+            <tr><td>EQUIPE</td><td>01 À 16 (2 CHIFFRES)</td><td>ÉQUIPES NON STANDARD DÉTECTÉES : 100, 110, 120, 20 → ANOMALIE</td></tr>
+            <tr><td>MARCHE</td><td>SU</td><td>CAESM SUD</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ ANOMALIES ══ -->
+<div id="page-anomalies" class="page">
+  <div class="section">
+    <div class="titre">ANOMALIES DÉTECTÉES — TABLE MÉTIER & DONNÉES</div>
+    <div style="display:flex;flex-direction:column;gap:8px;">
+      <div class="anom-card rouge"><span class="anom-ico">🔴</span><div><div class="anom-titre">DOUBLONS COMMUNE — ENCODAGE "RIVIÈRE-SALÉE"</div><div class="anom-desc">1 711 LIGNES AVEC "RIVIERE SALEE" (SANS ACCENT) + 112 LIGNES AVEC "RIVIERE-SALEE". À NORMALISER EN PRIORITÉ AVANT TOUT TRAITEMENT SPATIAL OU MATCHING.</div></div></div>
+      <div class="anom-card rouge"><span class="anom-ico">🔴</span><div><div class="anom-titre">ÉQUIPES NON STANDARDS DÉTECTÉES</div><div class="anom-desc">ÉQUIPES 100, 110, 120, 20 PRÉSENTES DANS LA TABLE MÉTIER. ATTENDU : ÉQUIPE 01 À 16. POSSIBLE ERREUR DE SAISIE OU CODIFICATION HISTORIQUE — À CONFIRMER AVEC L'ÉQUIPE MÉTIER.</div></div></div>
+      <div class="anom-card rouge"><span class="anom-ico">🔴</span><div><div class="anom-titre">GÉOMÉTRIE CORROMPUE — RUES_SEEN_IGN_BAN_CAESM_ENRICHI_5490.GPKG</div><div class="anom-desc">COORDONNÉES "INFINITY" DANS CE FICHIER. TOTAL_BOUNDS = [INF INF INF INF]. NE PAS UTILISER DIRECTEMENT POUR LA GÉOMÉTRIE. UTILISER <code>RUES_SEEN_IGN_BAN_CAESM_5490.gpkg</code> ET FUSIONNER L'ATTRIBUT <code>STATUT_MATCH_BACS_C2</code> VIA <code>ID_ORIGINAL</code>.</div></div></div>
+      <div class="anom-card orange"><span class="anom-ico">🟠</span><div><div class="anom-titre">ROUTE DE CHAMPIGNY (PRISON DUCOS) — ISOLÉE DANS RSA EQ01</div><div class="anom-desc">2 PONTOS DE RÉFÉRENCE À DUCOS, ~5,5 KM DU BOURG RIVIÈRE-SALÉE. SEGMENT NON CONNECTABLE AU CIRCUIT RSA EQ01. OPTION : TRAITER COMME SOUS-CIRCUIT SÉPARÉ OU VISITE ANNEXE.</div></div></div>
+      <div class="anom-card orange"><span class="anom-ico">🟠</span><div><div class="anom-titre">954 RUES SANS STATUT DE GÉOLOCALISATION</div><div class="anom-desc">LE CHAMP STATUT_LOCALISATION EST VIDE POUR 64% DES RUES GÉOLOCALISÉES. RELANCER LE PIPELINE DE GÉOLOCALISATION OU RENSEIGNER MANUELLEMENT LES STATUTS.</div></div></div>
+      <div class="anom-card orange"><span class="anom-ico">🟠</span><div><div class="anom-titre">376 RUES EN STATUT À VÉRIFIER</div><div class="anom-desc">SCORE DE GÉOLOCALISATION INSUFFISANT (SCORE &lt; 70%). VALIDATION MANUELLE TERRAIN OU CONFIRMATION AVEC L'API BAN NÉCESSAIRE AVANT UTILISATION SIG.</div></div></div>
+      <div class="anom-card orange"><span class="anom-ico">🟠</span><div><div class="anom-titre">EXPORT CIRCUITS INCOMPLET — 20/410</div><div class="anom-desc">EXPORT INTERROMPU PAR TIMEOUT BASH (45S). 390 CIRCUITS RESTANTS. APPROCHE CORRECTE DÉFINIE MAIS NON ENCORE EXÉCUTÉE. NE PAS EXPORTER UNIQUEMENT PAR MATCHING VOIES — LE TRACÉ COMPLET (ZONE + HLP) EST REQUIS.</div></div></div>
+      <div class="anom-card orange"><span class="anom-ico">🟠</span><div><div class="anom-titre">ENCODAGE COMMUNE CORROMPUE DANS COMMUNE_CAESM_5490.GPKG</div><div class="anom-desc">NOMS EN MOJIBAKE ("FRAN?OIS", "RIVI?RE-SAL?E"). CONTOURNEMENT APPLIQUÉ : MAPPAGE CODE_INSEE → NOM CANONIQUE. LA SOURCE ELLE-MÊME N'A PAS ÉTÉ CORRIGÉE.</div></div></div>
+      <div class="anom-card orange"><span class="anom-ico">🟠</span><div><div class="anom-titre">EQ07W V13 — NON INTÉGRÉ DANS LA CARTE PRINCIPALE</div><div class="anom-desc">CARTE VALIDÉE VISUELLEMENT PAR SCREENSHOT : <code>TEST_ROUTAGE_EQ07W_V13.HTML</code> (108 KO). PAS ENCORE INTÉGRÉE DANS <code>CARTE_CIRCUITS_CAESM_LOT_2.HTML</code>.</div></div></div>
+      <div class="anom-card orange" style="border-left-color:#FFC000;background:#fffdf0;"><span class="anom-ico">🟡</span><div><div class="anom-titre" style="color:#E07B00;">FRÉQUENCE C4 SOUS-REPRÉSENTÉE — 16 LIGNES SEULEMENT</div><div class="anom-desc">SEULEMENT 16 LIGNES AVEC FRÉQUENCE C4 SUR 10 855. CONFIRMER SI CE CHIFFRE EST EXACT OU S'IL Y A DES LIGNES MAL CLASSIFIÉES EN C2 OU C1.</div></div></div>
+    </div>
+  </div>
+  <div class="section">
+    <div class="titre">FICHIERS VOLANTS — À MIGRER PROGRESSIVEMENT VERS L'ARCHIVE</div>
+    <div class="tbl-env"><table>
+      <thead><tr><th>TYPE DE FICHIER</th><th>QTÉ</th><th>DESTINATION</th><th>PRIORITÉ</th></tr></thead>
+      <tbody>
+        <tr><td>TABLE_METIER_*.XLSX / .CSV</td><td><strong>4</strong></td><td>01_TABLE_METIER/03_VERSIONS_HISTORIQUE/</td><td><span class="badge b-rouge">🔴 HAUTE</span></td></tr>
+        <tr><td>*_COMPLET_HLP.GEOJSON</td><td><strong>18</strong></td><td>04_CIRCUITS_COLLECTE/</td><td><span class="badge b-orange">🟠 MOYEN</span></td></tr>
+        <tr><td>SCRIPTS PYTHON ISOLÉS</td><td><strong>7</strong></td><td>ATELIER_REGENERATION/</td><td><span class="badge b-orange">🟠 MOYEN</span></td></tr>
+        <tr><td>GEOJSON DONNÉES GÉO. DE BASE</td><td><strong>5</strong></td><td>04_CIRCUITS_COLLECTE/</td><td><span class="badge b-orange">🟠 MOYEN</span></td></tr>
+        <tr><td>HTML CARTES INTERACTIVES</td><td><strong>4</strong></td><td>03_CARTE_CIRCUITS/</td><td><span class="badge b-orange">🟠 MOYEN</span></td></tr>
+        <tr><td>DATA_CAESM_BATCH_*.JSON (CACHES API)</td><td><strong>25</strong></td><td>_CACHES/ (NE PAS VERSIONNER)</td><td><span class="badge b-gris">⚪ BAS</span></td></tr>
+        <tr><td>FICHIERS .ZIP ARCHIVES</td><td><strong>4</strong></td><td>_ARCHIVES/ (NE PAS TOUCHER)</td><td><span class="badge b-gris">⚪ BAS</span></td></tr>
+      </tbody>
+    </table></div>
+  </div>
+</div>
+
+</div><!-- /contenu -->
+
+<script>
+/* ── NAVIGATION ── */
+function pg(id,el){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('actif'));
+  document.querySelectorAll('.onglet').forEach(t=>t.classList.remove('actif'));
+  document.getElementById('page-'+id).classList.add('actif');
+  el.classList.add('actif');
+  if(id==='carte'&&!window._carteOk)initCarte();
+}
+
+/* ── NOTES ── */
+function sv(k){
+  const el=document.getElementById('note-'+k);if(!el)return;
+  try{localStorage.setItem('caesm_n_'+k,el.value);}catch(e){}
+  const m=document.getElementById('msg-'+k);
+  if(m){m.style.display='inline';setTimeout(()=>m.style.display='none',2000);}
+}
+function chNotes(){
+  ['doc','tm','carte','circ','atel','dash'].forEach(k=>{
+    try{const v=localStorage.getItem('caesm_n_'+k);const el=document.getElementById('note-'+k);if(v&&el)el.value=v;}catch(e){}
+  });
+}
+
+/* ── DONNÉES COMMUNES ── */
+const COM=[
+  {n:'DUCOS',lat:14.5753,lng:-60.9748,col:'#7C3AED',r:422,circ:78,om:1823,rs:764,bi:521,en:289,sc:0.831,av:62},
+  {n:'RIVIÈRE-SALÉE',lat:14.5304,lng:-60.9846,col:'#2563EB',r:247,circ:45,om:689,rs:412,bi:298,en:121,sc:0.819,av:48},
+  {n:'SAINTE-LUCE',lat:14.4714,lng:-60.9170,col:'#0D9488',r:285,circ:62,om:741,rs:523,bi:387,en:201,sc:0.808,av:55},
+  {n:'LES TROIS-ÎLETS',lat:14.5389,lng:-61.0361,col:'#DB2777',r:201,circ:48,om:512,rs:321,bi:289,en:178,sc:0.822,av:38},
+  {n:'LE DIAMANT',lat:14.4779,lng:-61.0312,col:'#E07B00',r:200,circ:41,om:498,rs:312,bi:243,en:165,sc:0.798,av:72},
+  {n:'LES ANSES-D\'ARLET',lat:14.4904,lng:-61.0802,col:'#0891B2',r:133,circ:28,om:312,rs:198,bi:156,en:89,sc:0.811,av:44}
+];
+
+/* ── CARTE ── */
+let carteL=null,marqs=[];
+function ico(col,sz){return L.divIcon({html:`<div style="width:${sz}px;height:${sz}px;background:${col};border:3px solid white;border-radius:50%;box-shadow:0 2px 8px rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;font-size:${Math.round(sz/2.3)}px;">🚛</div>`,className:'',iconSize:[sz,sz],iconAnchor:[sz/2,sz/2]});}
+function popup(c){return`<div style="font-family:'Inter',system-ui;font-size:11px;text-transform:uppercase;"><div style="height:4px;background:${c.col};border-radius:4px;margin-bottom:8px;"></div><strong style="font-size:13px;font-weight:900;display:block;margin-bottom:6px;">${c.n}</strong><table style="font-size:10px;border-collapse:collapse;width:100%"><tr><td style="padding:3px 6px;color:#888;border-bottom:1px solid #eee;">RUES UNIQUES</td><td style="padding:3px 6px;font-weight:700;border-bottom:1px solid #eee;">${c.r} RUES</td></tr><tr><td style="padding:3px 6px;color:#888;border-bottom:1px solid #eee;">CIRCUITS</td><td style="padding:3px 6px;font-weight:700;border-bottom:1px solid #eee;">≈${c.circ}</td></tr><tr><td style="padding:3px 6px;color:#888;border-bottom:1px solid #eee;">SCORE GÉO.</td><td style="padding:3px 6px;font-weight:700;border-bottom:1px solid #eee;">${c.sc.toFixed(3)}</td></tr><tr><td style="padding:3px 6px;color:#E07B00;">À VÉRIFIER</td><td style="padding:3px 6px;font-weight:700;color:#E07B00;">${c.av} RUES</td></tr></table><div style="margin-top:8px;font-size:9px;font-weight:800;letter-spacing:1px;color:#888;">AFFECTATIONS TABLE MÉTIER</div><div style="font-size:10px;margin-top:3px;"><span style="color:#9B5AC8;">OM ${c.om}</span> · <span style="color:#D4C000;">RS ${c.rs}</span> · <span style="color:#C65911;">BI ${c.bi}</span> · <span style="color:#5B9EC9;">EN ${c.en}</span></div></div>`;}
+function initCarte(){
+  window._carteOk=true;
+  carteL=L.map('map',{center:[14.522,-61.000],zoom:11});
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap · CAESM LOT 2',maxZoom:18}).addTo(carteL);
+  L.polyline([[14.620,-60.930],[14.620,-61.110],[14.440,-61.110],[14.440,-60.900],[14.620,-60.930]],{color:'#2563EB',weight:2,opacity:.4,dashArray:'8 6'}).addTo(carteL).bindTooltip('PÉRIMÈTRE CAESM LOT 2',{direction:'top'});
+  COM.forEach(c=>{
+    const sz=40+Math.round(c.r/22);
+    const mq=L.marker([c.lat,c.lng],{icon:ico(c.col,sz)}).addTo(carteL);
+    mq.bindPopup(popup(c),{maxWidth:280,minWidth:220});
+    const cr=L.circle([c.lat,c.lng],{radius:c.r*8,color:c.col,weight:1.5,fillColor:c.col,fillOpacity:.08}).addTo(carteL);
+    L.marker([c.lat,c.lng],{icon:L.divIcon({html:`<div style="font-size:8px;font-weight:800;letter-spacing:1px;color:${c.col};text-shadow:0 1px 3px white,0 -1px 3px white,1px 0 3px white,-1px 0 3px white;margin-top:${Math.round((sz)/2)+5}px;white-space:nowrap;text-transform:uppercase;">${c.n}</div>`,className:'',iconAnchor:[-4,0]})}).addTo(carteL);
+    marqs.push({mq,cr,c});
+  });
+}
+function filtrer(flux,el){
+  document.querySelectorAll('.btn-filtre').forEach(b=>b.classList.remove('actif'));
+  el.classList.add('actif');
+  if(!window._carteOk)return;
+  const fc={'OM':'#9B5AC8','RS':'#D4C000','BI':'#C65911','EN':'#5B9EC9'};
+  marqs.forEach(({mq,cr,c})=>{
+    if(flux==='toutes'){const sz=40+Math.round(c.r/22);mq.setIcon(ico(c.col,sz));cr.setStyle({color:c.col,fillColor:c.col,radius:c.r*8});}
+    else{const col=fc[flux];const v=c[flux.toLowerCase()];const sz=34+Math.round(v/14);mq.setIcon(ico(col,sz));cr.setStyle({color:col,fillColor:col,radius:v*12});}
+  });
+}
+
+/* ── INIT ── */
+const now=new Date();
+document.getElementById('date-maj').textContent='MIS À JOUR : '+now.toLocaleDateString('fr-FR',{day:'2-digit',month:'2-digit',year:'numeric'})+' À '+now.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});
+chNotes();
+</script>
+</body>
+</html>
